@@ -25,7 +25,7 @@ test("helperReplyOk: judged by what the reply does", () => {
   const [okJunk, , faultJunk] = helperReplyOk(call("run_command", "{broken"));
   assert.deepEqual(helperReplyOk({ content: "It's running." }), [true, "", false]);
   assert.equal(okRead, true);
-  assert.deepEqual([okWrite, faultWrite], [false, false]); // qwen3.8's step, not the helper's fault
+  assert.deepEqual([okWrite, faultWrite], [false, false]); // qwen4's step, not the helper's fault
   assert.equal(helperReplyOk(call("delegate_task", { task: "x" }))[2], false);
   assert.deepEqual([okJunk, faultJunk], [false, true]);
   assert.equal(helperReplyOk({ content: "<think>hm</think> " })[2], true);

@@ -1,4 +1,4 @@
-// Finding the network's qwen3.8 servers by itself, so `ask` can spread
+// Finding the network's qwen4 servers by itself, so `ask` can spread
 // parallel work over all of them without anyone listing them first.
 //
 // Candidates are the online Tailscale peers (`tailscale status --json`),
@@ -11,16 +11,16 @@
 // server, and the configured address wins.
 //
 // A found peer is used only with a model it already has LOADED (/api/ps): it is
-// never made to load one (Edgar's laptop has qwen3.8:27b, unloaded: loading it
+// never made to load one (e.g. a laptop with qwen4:27b, unloaded: loading it
 // would take the laptop over). Such peers are listed as `idle`. The main model
-// under another tag of its family (qwen3.8:27b for qwen3.8:latest, same
+// under another tag of its family (qwen4:27b for qwen4:latest, same
 // weights) counts as the main model, sent under that tag (`models`).
 //
 // Helpers: any other chat model loaded on peers WITHOUT the main model
 // (qwen3.5 9B/4B, the Raspberry Pi's lfm2.5, gemma, phi…: Edgar 2026-10-30,
 // every local model powerful enough to lend a hand, not only qwens) is kept
-// too, for small jobs when every qwen3.8 server is full (nodes.ts): never on a
-// qwen3.8 server (a second model on its GPU), never cloud, embedding or one-job
+// too, for small jobs when every qwen4 server is full (nodes.ts): never on a
+// qwen4 server (a second model on its GPU), never cloud, embedding or one-job
 // fine-tunes, never under SMALL_MIN_B billion parameters
 // (EDS_TUI_SMALL_MIN_B, 3: the 1-2B ones aren't worth a job); the biggest
 // loaded one.
@@ -93,7 +93,7 @@ const NOT_SMALL = /cloud|embed|rerank|bge|minilm|rasa|judge|base/i;
 const NOT_CHAT_FAMILY = /bert|clip/i; // embedding / vision encoders
 export const SMALL_MIN_B = Number(process.env.EDS_TUI_SMALL_MIN_B ?? 3) || 0;
 const base = (name) => name.split(":")[0];
-/** The main model on a server under any tag of its family (qwen3.8:latest, qwen3.8:27b…), the exact name first. */
+/** The main model on a server under any tag of its family (qwen4:latest, qwen4:27b…), the exact name first. */
 export function familyModel(t, mainModel) {
     const names = (t.models ?? []).map((m) => m.name ?? "");
     if (names.includes(mainModel))

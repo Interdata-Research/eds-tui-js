@@ -241,7 +241,7 @@ export function printRetrying(attempt: number, retries: number, reason: string):
 export function printDirectNodeState(url: string, usable: boolean, detail: string): void {
   const host = url.replace(/^https?:\/\//, "");
   if (usable) console.log(chalk.dim(`  Using direct node ${host} (${detail})`));
-  else console.log(chalk.yellow(`  Skipping direct node ${host} (${detail}) — using another qwen3.8 via the interdata hub`));
+  else console.log(chalk.yellow(`  Skipping direct node ${host} (${detail}) — using another server via the interdata hub`));
 }
 
 export function printCouldNotProduceFinalAnswer(message: string): void {

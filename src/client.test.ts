@@ -18,16 +18,16 @@ function withTempCredentialsPath(fn: (path: string) => void): void {
 
 test("prefers the desired main/small names when the relay actually has them", () => {
   const { main, small } = pickModels(
-    ["tiny:1b", "qwen3.8:latest", "llama3.2:3b"],
-    "qwen3.8:latest",
+    ["tiny:1b", "qwen4:latest", "llama3.2:3b"],
+    "qwen4:latest",
     "tiny:1b"
   );
-  assert.equal(main, "qwen3.8:latest");
+  assert.equal(main, "qwen4:latest");
   assert.equal(small, "tiny:1b");
 });
 
 test("falls back to the first available name when the desired main isn't present", () => {
-  const { main } = pickModels(["llama3.2:3b", "mistral:7b"], "qwen3.8:latest", "tiny:1b");
+  const { main } = pickModels(["llama3.2:3b", "mistral:7b"], "qwen4:latest", "tiny:1b");
   assert.equal(main, "llama3.2:3b");
 });
 
@@ -38,13 +38,13 @@ test("falls back to main itself (not some other listed model) when the desired s
 });
 
 test("single-model relay: small falls back to main itself", () => {
-  const { main, small } = pickModels(["only-model:latest"], "qwen3.8:latest", "tiny:1b");
+  const { main, small } = pickModels(["only-model:latest"], "qwen4:latest", "tiny:1b");
   assert.equal(main, "only-model:latest");
   assert.equal(small, "only-model:latest");
 });
 
 test("empty model list throws, matching the Python original's RuntimeError", () => {
-  assert.throws(() => pickModels([], "qwen3.8:latest", "tiny:1b"), /reported no models/);
+  assert.throws(() => pickModels([], "qwen4:latest", "tiny:1b"), /reported no models/);
 });
 
 // ---------- fallbackClient: env vars vs. saved `ask --login` credentials ----------
@@ -93,7 +93,7 @@ test("fallbackClient: EDS_TUI_URL set alone (no token env var) still wins over a
 });
 
 test("desiredModels: unset env falls back to the package default, and small is just main", () => {
-  const { main, small } = desiredModels({});
+  const { main, small } = desiredModels({}, null);
   assert.equal(main, DEFAULT_MAIN_MODEL);
   assert.equal(small, DEFAULT_MAIN_MODEL);
 });
@@ -102,7 +102,7 @@ test("desiredModels: EDS_TUI_MODEL / EDS_TUI_SMALL_MODEL are honored when set", 
   const { main, small } = desiredModels({
     EDS_TUI_MODEL: "qwen3-coder:30b",
     EDS_TUI_SMALL_MODEL: "llama3.2:3b",
-  });
+  }, null);
   assert.equal(main, "qwen3-coder:30b");
   assert.equal(small, "llama3.2:3b");
 });
@@ -110,12 +110,12 @@ test("desiredModels: EDS_TUI_MODEL / EDS_TUI_SMALL_MODEL are honored when set", 
 test("desiredModels: empty or whitespace-only values fall back rather than requesting a model named \"\"", () => {
   // `printf 'export EDS_TUI_MODEL=%q' ""` in an installer produces exactly
   // this, and asking the relay for "" would 404 every run.
-  const { main, small } = desiredModels({ EDS_TUI_MODEL: "", EDS_TUI_SMALL_MODEL: "   " });
+  const { main, small } = desiredModels({ EDS_TUI_MODEL: "", EDS_TUI_SMALL_MODEL: "   " }, null);
   assert.equal(main, DEFAULT_MAIN_MODEL);
   assert.equal(small, DEFAULT_MAIN_MODEL);
 });
 
 test("desiredModels: surrounding whitespace is trimmed off a real value", () => {
-  const { main } = desiredModels({ EDS_TUI_MODEL: "  qwen3.8:latest\n" });
-  assert.equal(main, "qwen3.8:latest");
+  const { main } = desiredModels({ EDS_TUI_MODEL: "  qwen4:latest\n" }, null);
+  assert.equal(main, "qwen4:latest");
 });

@@ -1,4 +1,4 @@
-// How many requests each qwen3.8 server is running right now, counted across
+// How many requests each qwen4 server is running right now, counted across
 // every `ask` on this machine (several terminals, the AI Command Center's
 // parallel tasks, and delegate_tasks' sub-agents inside one ask), so nodes.ts
 // can send each request to the least busy server.

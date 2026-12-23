@@ -1,7 +1,7 @@
 // Retries for model requests that fail for transport reasons.
 //
 // The interdata hub picks a node per request, and several nodes can serve
-// the same model (qwen3.8:latest has more than one). A request that dies
+// the same model (qwen4:latest has more than one). A request that dies
 // because the node it landed on dropped the connection, timed out, or the
 // hub's nginx answered 502/503/504 says nothing about the request itself —
 // sending it again gives the hub a chance to route it to a healthy node.

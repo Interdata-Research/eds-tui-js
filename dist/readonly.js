@@ -4,7 +4,7 @@
 // Edgar 2026-10-30: the helper models (the Raspberry Pi's lfm2.5, the small
 // qwens…) may run terminal commands for easy work, but at first only ones
 // that change nothing (status, logs, finding files); anything else moves up to
-// qwen3.8. Allowed: a known list of commands that only read (ALWAYS), commands
+// qwen4. Allowed: a known list of commands that only read (ALWAYS), commands
 // whose read-only subcommands are listed (SUBCOMMANDS: `systemctl status`,
 // `git log`, `docker ps`…), minus their writing flags (FORBIDDEN_FLAGS: `find
 // -delete`, `sed -i`, `curl -d`…), joined by pipes, `;`, `&&`, `||`. Never:
@@ -225,7 +225,7 @@ function segmentOk(all) {
         return [false, "npm config that sets a value"];
     return [true, ""];
 }
-/** A helper's tools: what it may call without a qwen3.8 checking (eds-tui's names). */
+/** A helper's tools: what it may call without a qwen4 checking (eds-tui's names). */
 export const HELPER_TOOLS = new Set(["run_command", "load_skill", "view_image"]);
 /** Is a helper model's chat reply fine to hand back? [ok, why not, its fault]. Its fault: an empty or garbled
  *  reply (keeps the rest of this run off helpers); not its fault: a step that needs more than reading. */
@@ -242,7 +242,7 @@ export function helperReplyOk(message) {
         if (typeof args === "string")
             return [false, `garbled arguments for ${name}`, true];
         if (!HELPER_TOOLS.has(name))
-            return [false, `${name || "an unnamed tool"} is qwen3.8's to decide`, !name];
+            return [false, `${name || "an unnamed tool"} is the main model's to decide`, !name];
         if (name === "run_command") {
             const command = args?.command;
             if (typeof command !== "string" || !command.trim())

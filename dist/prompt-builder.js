@@ -60,7 +60,7 @@ export function buildSystemPrompt(opts) {
         "they run at the same time as each other, not one after another. Use delegate_task " +
         "for one task, delegate_tasks for several unrelated ones. " +
         (parallelSlots && parallelSlots > 1
-            ? `Right now the network's qwen3.8 servers can run ${parallelSlots} tasks at full speed at the same ` +
+            ? `Right now the network's main-model servers can run ${parallelSlots} tasks at full speed at the same ` +
                 `time (more still run, sharing the network), so when a job splits into independent parts, ` +
                 `split it into up to ${parallelSlots} delegate_tasks tasks. `
             : "") +

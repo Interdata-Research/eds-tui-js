@@ -17,21 +17,26 @@
 import { Ollama } from "ollama";
 import { Agent, fetch as undiciFetch } from "undici";
 import { loadCredentials } from "./credentials.js";
+import { currentMainModel, DEFAULT_MAIN_MODEL, loadMainModel, type MainModelChoice } from "./main-model.js";
 
-export const DEFAULT_MAIN_MODEL = "qwen3.8:latest";
+export { DEFAULT_MAIN_MODEL };
 export const DEFAULT_MINICLOSEDAI_URL = "https://127.0.0.1:8095";
 export const DEFAULT_HOST = "http://192.168.0.110:11434";
 
-/** The main/small model names the caller *wants*: env first, package defaults
- *  otherwise. There is no separate default small model — unless
+/** The main/small model names the caller *wants*: env first, else the AI Command
+ *  Center's choice (main-model.ts), else the package default. There is no separate default small model — unless
  *  EDS_TUI_SMALL_MODEL is set, the "small" role is just the main model, so
  *  every request runs on it. `.trim() ||` rather than `??` on purpose — an empty or
  *  whitespace-only value must fall back to the default rather than ask the
  *  relay for a model literally named "", which is what
  *  `printf 'export EDS_TUI_MODEL=%q' ""` in an installer would hand us. */
-export function desiredModels(env: NodeJS.ProcessEnv): { main: string; small: string } {
-  const main = env.EDS_TUI_MODEL?.trim() || DEFAULT_MAIN_MODEL;
-  return { main, small: env.EDS_TUI_SMALL_MODEL?.trim() || main };
+export function desiredModels(
+  env: NodeJS.ProcessEnv,
+  choice: MainModelChoice | null = loadMainModel()
+): { main: string; small: string } {
+  const main = currentMainModel(env.EDS_TUI_MODEL, choice);
+  const small = env.EDS_TUI_SMALL_MODEL?.trim();
+  return { main, small: small ? currentMainModel(small, choice) : main };
 }
 
 export interface ResolvedClient {

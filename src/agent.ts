@@ -130,7 +130,7 @@ function createSkill(args: Record<string, any>): string {
 /**
  * Which bound delegate function a tool call's optional `model` argument
  * selects — "main" for the network's full-capability model (deps.mainModel,
- * e.g. qwen3.8:latest), anything else (missing, "small", or garbled) for the
+ * e.g. qwen4:latest), anything else (missing, "small", or garbled) for the
  * small model, same default as before this parameter existed.
  */
 function pickDelegateFn(deps: AgenticLoopDeps, modelArg: unknown): DelegateTaskFn {
@@ -149,7 +149,7 @@ function pickDelegateFn(deps: AgenticLoopDeps, modelArg: unknown): DelegateTaskF
  * ask never needs to address a specific node itself. `modelArg` ("small" |
  * "main", from the tool call) picks which model every task in this batch
  * runs on — "main" is how a batch fans out across the network's
- * qwen3.8:latest-class nodes specifically, not just the small model's.
+ * qwen4:latest-class nodes specifically, not just the small model's.
  */
 async function delegateTasksInParallel(deps: AgenticLoopDeps, tasks: string[], modelArg?: unknown): Promise<string> {
   if (tasks.length === 0) return "No tasks were given to delegate_tasks.";

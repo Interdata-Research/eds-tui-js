@@ -32,14 +32,14 @@ test("benchmark: the same long prompt with a random start each time, through the
     { url: "https://relay", headers: { "X-Interdata-Node": "http://n:11434" } },
     { url: "http://n:11434", headers: {} },
   ];
-  const est = await benchmark(routes, "qwen3.8:latest", fetchFn);
+  const est = await benchmark(routes, "qwen4:latest", fetchFn);
   assert.ok(est !== null && est >= 0);
   assert.deepEqual(seen.map((s) => [s.url, s.node]), [["https://relay/api/chat", "http://n:11434"], ["http://n:11434/api/chat", null]]);
-  await benchmark(routes.slice(1), "qwen3.8:latest", fetchFn);
+  await benchmark(routes.slice(1), "qwen4:latest", fetchFn);
   assert.notEqual(seen[1]!.content, seen[2]!.content, "a new random start: no prompt cache helps");
   assert.ok(seen[1]!.content.length > 7000, "a long prompt, as an agentic turn's");
   const failing = (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
-  assert.equal(await benchmark(routes, "qwen3.8:latest", failing), null);
+  assert.equal(await benchmark(routes, "qwen4:latest", failing), null);
 });
 
 test("refreshRanking: measures stale idle servers only, keeps them in the shared file", async () => {

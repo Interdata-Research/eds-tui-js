@@ -54,7 +54,7 @@ test("probeNode: sends the node's token as a Bearer header", async () => {
     auth = new Headers(init.headers).get("authorization");
     return new Response(JSON.stringify({ done: true }), { status: 200 });
   }) as unknown as typeof fetch;
-  await probeNode(NODE, "qwen3.8:latest", { fetchFn, attempts: 1, token: "s3cret" });
+  await probeNode(NODE, "qwen4:latest", { fetchFn, attempts: 1, token: "s3cret" });
   assert.equal(auth, "Bearer s3cret");
 });
 
@@ -75,17 +75,17 @@ function fakeFetch(replies: Array<"ok" | "hang" | number>) {
 
 test("probeNode: healthy only if every quick check returns a reply in time", async () => {
   const good = fakeFetch(["ok"]);
-  assert.equal((await probeNode(NODE, "qwen3.8:latest", { fetchFn: good.fn, attempts: 2 })).ok, true);
+  assert.equal((await probeNode(NODE, "qwen4:latest", { fetchFn: good.fn, attempts: 2 })).ok, true);
   assert.equal(good.calls(), 2);
 
   const wedged = fakeFetch(["hang"]);
-  const r = await probeNode(NODE, "qwen3.8:latest", { fetchFn: wedged.fn, attempts: 2, timeoutMs: 20 });
+  const r = await probeNode(NODE, "qwen4:latest", { fetchFn: wedged.fn, attempts: 2, timeoutMs: 20 });
   assert.equal(r.ok, false);
   assert.match(r.detail, /no reply within/);
   assert.equal(wedged.calls(), 1, "stops at the first failed check");
 
   const flaky = fakeFetch(["ok", 524]);
-  assert.deepEqual(await probeNode(NODE, "qwen3.8:latest", { fetchFn: flaky.fn, attempts: 2 }), { ok: false, detail: "check 2: HTTP 524" });
+  assert.deepEqual(await probeNode(NODE, "qwen4:latest", { fetchFn: flaky.fn, attempts: 2 }), { ok: false, detail: "check 2: HTTP 524" });
 });
 
 /** A client whose chat() streams one reply tagged with where it came from; `fails` = errors thrown by the first calls. */
@@ -147,7 +147,7 @@ function setup(o: SetupOptions) {
   return { hub, direct, last, probes, changes, retries, advance: (ms: number) => (t += ms) };
 }
 
-const ask = (s: ReturnType<typeof setup>) => s.hub.client.chat({ model: "qwen3.8:latest", messages: [] });
+const ask = (s: ReturnType<typeof setup>) => s.hub.client.chat({ model: "qwen4:latest", messages: [] });
 
 test("routing: a direct node that passes its quick checks gets the request", async () => {
   const s = setup({ direct: [true] });
@@ -192,7 +192,7 @@ test("routing: when the hub's first attempt fails, the last resort (after its ch
 });
 
 test("routing: a hub refusal that isn't retryable (no node available) also goes to the last resort", async () => {
-  const noBackend = Object.assign(new Error("Model 'qwen3.8:latest' is not available through this relay"), { status_code: 403 });
+  const noBackend = Object.assign(new Error("Model 'qwen4:latest' is not available through this relay"), { status_code: 403 });
   const s = setup({ last: [true], hubFails: [noBackend] });
   assert.equal((await ask(s)).message.content, "from last resort");
 });
@@ -255,7 +255,7 @@ function parallelSetup(nodeSlots: Record<string, number>, discovered?: string[],
     }
   );
   const many = (n: number) =>
-    Promise.all(Array.from({ length: n }, () => hub.chat({ model: "qwen3.8:latest", messages: [] }))).then((rs: any[]) =>
+    Promise.all(Array.from({ length: n }, () => hub.chat({ model: "qwen4:latest", messages: [] }))).then((rs: any[]) =>
       rs.map((r) => r.message.content.replace("from ", ""))
     );
   return { many, order, hub };
@@ -314,9 +314,9 @@ test("routing: a small job goes to a smaller qwen (biggest first, under its own 
   await new Promise((r) => setTimeout(r, 0)); // the small list resolves
   const tools = [{ type: "function", function: { name: "run" } }];
   const [a, small1, agentic] = await Promise.all([
-    s.hub.chat({ model: "qwen3.8:latest", messages: [] }),
-    s.hub.chat({ model: "qwen3.8:latest", messages: [] }),
-    s.hub.chat({ model: "qwen3.8:latest", messages: [], tools }),
+    s.hub.chat({ model: "qwen4:latest", messages: [] }),
+    s.hub.chat({ model: "qwen4:latest", messages: [] }),
+    s.hub.chat({ model: "qwen4:latest", messages: [], tools }),
   ]);
   assert.equal(a.message.content, `from ${A}`);
   assert.equal(small1.message.content, "from http://pez:11434", "no tools: the biggest small qwen");
@@ -354,26 +354,26 @@ test("routing: easy terminal work ('helper') goes down the ladder to a helper wh
     leases: memoryLeases(),
     ranking: () => ({}),
     small: Promise.resolve([{ url: PI, model: "lfm2.5:latest", params: 8.47 }]),
-    mainModel: "qwen3.8:latest",
+    mainModel: "qwen4:latest",
   });
   await new Promise((r) => setTimeout(r, 0));
   const tools = [{ type: "function", function: { name: "run_command" } }];
   const step = (word: string) => hub.chat({ model: "helper", messages: [{ role: "user", content: word }], tools });
   const idle = await step("ls");
   assert.equal(idle.message.content, `from ${A}`, "an idle node takes it, as the main model");
-  assert.deepEqual(got.at(-1), [A, "qwen3.8:latest", "ls"]);
+  assert.deepEqual(got.at(-1), [A, "qwen4:latest", "ls"]);
   const [, reads, writes] = await Promise.all([step("busy"), step("ls"), step("rm")]);
   assert.equal(reads.message.tool_calls[0].function.arguments.command, "ls -la /var/log", "the helper's read is handed back");
   assert.equal(writes.message.content, "from hub", "a write goes on to the main model (the hub)");
   assert.ok(got.some(([u, m]) => u === PI && m === "lfm2.5:latest"));
-  assert.ok(got.filter(([u]) => u === "hub").every(([, m]) => m === "qwen3.8:latest"), "the hub never sees 'helper'");
+  assert.ok(got.filter(([u]) => u === "hub").every(([, m]) => m === "qwen4:latest"), "the hub never sees 'helper'");
   const [, junk] = await Promise.all([step("busy"), step("junk")]);
   assert.equal(junk.message.content, "from hub");
   got.length = 0;
   const [, after] = await Promise.all([step("busy"), step("ls")]);
   assert.equal(after.message.content, "from hub", "after an empty step this run stays off helpers");
   assert.ok(!got.some(([u]) => u === PI));
-  const plain = await hub.chat({ model: "qwen3.8:latest", messages: [{ role: "user", content: "x" }], tools });
+  const plain = await hub.chat({ model: "qwen4:latest", messages: [{ role: "user", content: "x" }], tools });
   assert.equal(plain.message.content, `from ${A}`);
 });
 
@@ -476,7 +476,7 @@ test("routing: terminal work goes to the helper with the best record for its kin
       { url: FAST, model: "qwen3:4b", params: 4 },
       { url: PI, model: "lfm2.5:latest", params: 8.47 },
     ]),
-    mainModel: "qwen3.8:latest",
+    mainModel: "qwen4:latest",
   });
   await new Promise((r) => setTimeout(r, 0));
   const tools = [{ type: "function", function: { name: "run_command" } }];

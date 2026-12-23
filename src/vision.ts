@@ -1,4 +1,4 @@
-// Seeing images. qwen3.8 is a vision model, but `ask` never sent it a
+// Seeing images. qwen4 is a vision model, but `ask` never sent it a
 // picture: asked to look at wallpapers, it shelled out to `ollama run
 // gemma3:4b` instead. Now:
 //   - view_image (tools.ts) loads an image file into the conversation, and

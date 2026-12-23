@@ -111,13 +111,13 @@ function visionServer(o: { caps?: string[]; answer?: (colors: string) => string;
 test("probeVision: a server that names both colors sees; one that guesses wrong drops images", async () => {
   const pick = () => [0, 2] as [number, number]; // red, blue
   const good = visionServer({ answer: () => "Red, blue." });
-  assert.deepEqual((await probeVision("http://s", "qwen3.8:latest", { fetchFn: good.fetchFn, pick, token: "t" })).ok, true);
+  assert.deepEqual((await probeVision("http://s", "qwen4:latest", { fetchFn: good.fetchFn, pick, token: "t" })).ok, true);
   const chat = good.seen.find((r) => r.url === "http://s/api/chat");
   assert.equal(chat.body.messages[0].images.length, 1);
   assert.equal(chat.headers.Authorization, "Bearer t");
 
   const blind = visionServer({ answer: () => "Black and white" });
-  const r = await probeVision("http://s", "qwen3.8:latest", { fetchFn: blind.fetchFn, pick });
+  const r = await probeVision("http://s", "qwen4:latest", { fetchFn: blind.fetchFn, pick });
   assert.equal(r.ok, false);
   assert.match(r.detail, /drops images/);
 });
@@ -182,7 +182,7 @@ function visionRouting(o: { sees: Record<string, boolean | null>; ranking?: Reco
     ...(o.now ? { now: o.now } : {}),
   });
   const ask = (images?: string[]) =>
-    hub.chat({ model: "qwen3.8:latest", messages: [{ role: "user", content: "look", ...(images ? { images } : {}) }] });
+    hub.chat({ model: "qwen4:latest", messages: [{ role: "user", content: "look", ...(images ? { images } : {}) }] });
   return { ask, reached, probed, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
 

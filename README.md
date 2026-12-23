@@ -42,7 +42,8 @@ Add to your `~/.bashrc`, `~/.bash_aliases`, or `~/.zshrc`:
 export EDS_TUI_URL="http://your-ollama-host:11434"
 export EDS_TUI_TOKEN="your_token_here"   # optional, only if your server requires auth
 
-export EDS_TUI_MODEL="qwen3.8:latest"    # optional, main model
+export EDS_TUI_MODEL="..."                # optional, your own main model; unset = the one chosen in the
+                                         # AI Command Center's Settings (below), else qwen4:latest
 export EDS_TUI_SMALL_MODEL="..."          # optional, a faster model for simpler requests;
                                          # unset = "helper" while ask routes by itself (the
                                          # ladder, below), else every request on EDS_TUI_MODEL
@@ -51,6 +52,16 @@ export EDS_TUI_LEARNING=0                # optional: no playbooks from the AI Co
 ```
 
 Both models must be served from the same Ollama host and support tool calling.
+
+### The main model follows the AI Command Center (0.13)
+
+Settings → Main model in the AI Command Center changes the model every `ask`
+runs on. The choice is in `~/.eds_tui/main_model.json`: written by the center on
+its own machine, and by `ccd-node` (1.11+) on every server connected to it,
+within half a minute. `ask` reads it each time it starts. An `EDS_TUI_MODEL`
+naming an earlier main model (`qwen3.8:latest` in an old rc file) follows the
+choice too; any other `EDS_TUI_MODEL` is your own pick and wins. A machine with
+no center connected uses `qwen4:latest` until eds-tui is updated.
 
 ### Logging in (recommended over hand-editing rc files)
 
@@ -88,7 +99,7 @@ already writes to `~/.bash_aliases`. Each run of `ask`:
    interdata relay currently has.
 2. If that succeeds, runs against interdata through miniclosedai's `/relay`
    proxy — preferring `EDS_TUI_MODEL`/`EDS_TUI_SMALL_MODEL` (or their
-   `qwen3.8:latest` default) if interdata actually has them,
+   `qwen4:latest` default) if interdata actually has them,
    else falling back to whatever models interdata does have.
 3. If miniclosedai isn't reachable, or interdata isn't connected/enabled,
    `ask` falls straight back to `EDS_TUI_URL`/`EDS_TUI_TOKEN` above, silently
@@ -155,9 +166,9 @@ has a free slot.
 - **Slots**: how many requests a node takes at once, `{"url": "...", "slots": 4}`
   in nodes.json (default 1; a plain Ollama answers one at a time at full speed).
 - **Helper models** (any chat model of 3B+ loaded on a peer that doesn't run
-  qwen3.8: qwen3.5 9B/4B, the Raspberry Pi's lfm2.5, gemma, phi…; never a
-  second model on a qwen3.8 GPU, never cloud, embedding or one-job fine-tunes;
-  `EDS_TUI_SMALL_MIN_B`) take small jobs (no tools) when every qwen3.8 server
+  qwen4: qwen3.5 9B/4B, the Raspberry Pi's lfm2.5, gemma, phi…; never a
+  second model on a qwen4 GPU, never cloud, embedding or one-job fine-tunes;
+  `EDS_TUI_SMALL_MIN_B`) take small jobs (no tools) when every qwen4 server
   is full, biggest first, under their own model name.
 - **The ladder** (0.11): ask's small model is `helper` while it routes, so its
   SIMPLE triage verdicts and `delegate_task` legwork ask for it. That's the
@@ -166,7 +177,7 @@ has a free slot.
   as what it does only reads (`src/readonly.ts`: `ls`, `df`, `systemctl
   status`, `git log`, `curl` GETs…). A command that changes something, a step
   it may not take (delegating), or a long conversation (`HELPER_MAX_TOKENS`)
-  goes to the hub's qwen3.8 instead; an empty or garbled reply too, and the
+  goes to the hub's qwen4 instead; an empty or garbled reply too, and the
   rest of that run stays off helpers. On a machine with the AI Command
   Center's router, the router does all of this (and learns which helpers do
   well).
@@ -213,7 +224,7 @@ has a free slot.
 - **Counted across every ask on this machine**: one empty file per request in
   flight under `~/.eds_tui/inflight/` (files left by a process that died are
   ignored and removed).
-- **Found automatically**: `ask` also looks for qwen3.8 servers among the
+- **Found automatically**: `ask` also looks for qwen4 servers among the
   online Tailscale peers (`http://<peer>:11434`) and adds them with one slot
   each. One server reachable under two addresses (a RunPod pod at its proxy
   URL and at its Tailscale IP) is recognised by its model list, including
@@ -465,7 +476,7 @@ agentic loop (up to 5 steps) and returns a text report as the parent's tool
 result.
 
 Passing `model:"main"` hands the subtask to the **main** model instead — the
-network's full-capability model (`qwen3.8:latest` by default) — for a
+network's full-capability model (`qwen4:latest` by default) — for a
 subtask that genuinely needs real reasoning, not just legwork.
 
 ### Parallel fan-out (`delegate_tasks`)
@@ -487,7 +498,7 @@ never has to know or care which physical node ends up doing the work.
 Measured live against a real multi-node network: 4 independent delegated
 tasks took **2.07x longer run one at a time than run concurrently**. Firing
 several `model:"main"` tasks at once is how you deliberately spread real
-reasoning work across the network's `qwen3.8:latest`-class nodes specifically
+reasoning work across the network's `qwen4:latest`-class nodes specifically
 — not just the small model's cheap legwork.
 
 ## Consulting a specialist mid-task
@@ -525,7 +536,7 @@ build a throwaway fixture in a temp directory — they never touch your real
 
 ## Images
 
-qwen3.8 sees images, and so does `ask`:
+qwen4 sees images, and so does `ask`:
 
 - An image path you type (`what's in ~/Pictures/wall.jpg?`, quoted or with `\ ` for
   spaces) is attached to your message, up to 4 per message.

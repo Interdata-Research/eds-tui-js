@@ -1,4 +1,4 @@
-// Direct nodes: qwen3.8 servers `ask` may call directly instead of through
+// Direct nodes: qwen4 servers `ask` may call directly instead of through
 // the interdata hub.
 //
 // The hub picks a node per request by round robin and offers no way to pick
@@ -8,14 +8,14 @@
 // sending a request directly, it asks the node for a one-token reply a
 // couple of times with a short deadline. Only a node that passes gets the
 // request; otherwise — or if the direct request then fails — the request
-// goes through the hub, which serves it from the other qwen3.8 nodes in the
+// goes through the hub, which serves it from the other qwen4 nodes in the
 // network.
 //
 // /api/tags and /api/version are deliberately NOT the check: they answered
 // in ~0.2s while the same node could not produce one token in 30s.
 //
 // Last-resort nodes are the same idea one step later: used only when the
-// hub's first attempt fails or goes silent (every qwen3.8 it routes to busy
+// hub's first attempt fails or goes silent (every qwen4 it routes to busy
 // or not responding), checked the same way first. The order per request:
 //   1. direct nodes that pass their checks
 //   2. the hub, one attempt
@@ -137,7 +137,7 @@ export interface NodeConfig {
   tokens?: Record<string, string>;
   /** Requests a node may run at once, by URL (default 1). */
   slots?: Record<string, number>;
-  /** Look for more qwen3.8 servers on the network (discover.ts). */
+  /** Look for more qwen4 servers on the network (discover.ts). */
   discover?: boolean;
   /** The AI Command Center's model router on this machine: used for everything while it answers (cli.ts). */
   router?: { url: string; token?: string };
@@ -250,7 +250,7 @@ export interface NodeRoutingOptions {
   discovered?: Promise<string[]>;
   /** Helper models found on the network (discover.ts), for small jobs when every node is full or failing. */
   small?: Promise<SmallServer[]>;
-  /** Found nodes with the main model under another tag (qwen3.8:27b): the name to send them (discover.ts). */
+  /** Found nodes with the main model under another tag (qwen4:27b): the name to send them (discover.ts). */
   models?: Promise<Record<string, string>>;
   /** Each server's benchmark (ranking.ts), read per request; default ~/.eds_tui/ranking.json. */
   ranking?: () => Ranking;
@@ -260,7 +260,7 @@ export interface NodeRoutingOptions {
   makeRelayClient?: (url: string, name: string) => Ollama;
   /** Does a server see images (vision.ts probeVision; ok null = couldn't tell)? Verdicts are kept in vision.json. */
   visionProbe?: (url: string, model: string) => Promise<{ ok: boolean | null; detail: string }>;
-  /** The model HELPER_MODEL stands for on nodes and the hub (default qwen3.8:latest). */
+  /** The model HELPER_MODEL stands for on nodes and the hub (default qwen4:latest). */
   mainModel?: string;
   /** The hub is the AI Command Center's router, which knows HELPER_MODEL itself (it keeps the name). */
   hubKnowsHelper?: boolean;
@@ -412,7 +412,7 @@ export function withNodeRouting(hub: Ollama, nodes: NodeConfig, opts: NodeRoutin
       tried.add(url);
       // Take the slot now, before the (async) check: requests sent together must see each other.
       const release = leases.acquire(url);
-      const req = asNode(url, request); // qwen3.8 under another tag on this one
+      const req = asNode(url, request); // qwen4 under another tag on this one
       if (!(await usable(url, req.model))) {
         release();
         continue;

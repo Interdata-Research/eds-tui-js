@@ -161,7 +161,7 @@ async function userMessage(request: string): Promise<Message> {
 
 const NOTHING_FOUND: Discovered = { urls: [], duplicates: {}, small: [] };
 
-/** More qwen3.8 servers and helper models on the network (discover.ts), unless the configuration turns that off. */
+/** More qwen4 servers and helper models on the network (discover.ts), unless the configuration turns that off. */
 function discoveryFor(cfg: NodeConfig, model: string): Promise<Discovered> | undefined {
   if (!cfg.discover) return undefined;
   const configured = [...cfg.direct, ...cfg.lastResort].filter((u) => !isRelayOnly(u));
@@ -328,7 +328,7 @@ async function main(): Promise<void> {
   const forceFast = argv.includes("--fast");
   const forceSmart = argv.includes("--smart");
 
-  // EDS_TUI_MODEL / EDS_TUI_SMALL_MODEL if set, package defaults otherwise.
+  // EDS_TUI_MODEL / EDS_TUI_SMALL_MODEL if set, else the AI Command Center's choice (main-model.ts), else the default.
   const { main, small } = desiredModels(process.env);
   if (argv.includes("--nodes")) {
     await printNodes(main);

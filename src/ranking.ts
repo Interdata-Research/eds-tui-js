@@ -1,4 +1,4 @@
-// Which qwen3.8 server is the strongest: measured, the same way the AI Command
+// Which qwen4 server is the strongest: measured, the same way the AI Command
 // Center ranks them (ai_command_center app/llm_router.py), so a new server that
 // answers faster takes the lead by itself instead of waiting for someone to
 // reorder nodes.json.
@@ -122,7 +122,7 @@ export async function benchmark(
 export interface RefreshOptions {
   urls: string[];
   model: string;
-  /** A server's own name for the model (qwen3.8 under another tag). */
+  /** A server's own name for the model (qwen4 under another tag). */
   modelFor?: (url: string) => string | undefined;
   routesFor: (url: string) => Route[];
   leases: Leases;

@@ -7,8 +7,8 @@ const BASE = {
   cwd: "/home/edgar/project",
   appDir: "/usr/local/lib/node_modules/eds-tui/dist",
   hardMaxTurns: 14,
-  activeModel: "qwen3.8:latest",
-  mainModel: "qwen3.8:latest",
+  activeModel: "qwen4:latest",
+  mainModel: "qwen4:latest",
 };
 
 test("includes cwd, self-location and turn budget in the base prompt", () => {

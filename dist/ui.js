@@ -215,7 +215,7 @@ export function printDirectNodeState(url, usable, detail) {
     if (usable)
         console.log(chalk.dim(`  Using direct node ${host} (${detail})`));
     else
-        console.log(chalk.yellow(`  Skipping direct node ${host} (${detail}) — using another qwen3.8 via the interdata hub`));
+        console.log(chalk.yellow(`  Skipping direct node ${host} (${detail}) — using another server via the interdata hub`));
 }
 export function printCouldNotProduceFinalAnswer(message) {
     console.log(chalk.red(`  Could not produce a final answer: ${message}`));
