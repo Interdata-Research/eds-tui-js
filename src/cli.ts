@@ -33,7 +33,7 @@ import { loadPool } from "./model-pool.js";
 import * as skills from "./skills.js";
 import * as ui from "./ui.js";
 import { promptLine } from "./input.js";
-import { selfUpgrade, githubUpgrade } from "./upgrade.js";
+import { githubUpgrade, upgradeRequest } from "./upgrade.js";
 import { attachedNote, findImagePaths, hasImages, knownVision, loadImage, withoutImages } from "./vision.js";
 import type { RunStats, Skill } from "./types.js";
 
@@ -283,11 +283,8 @@ async function main(): Promise<void> {
   // including after a user edits or deletes what was seeded.
   skills.seedDefaultSkills();
 
-  if (argv.includes("--upgrade")) selfUpgrade();
-  if (argv.includes("--github-upgrade")) {
-    const next = argv[argv.indexOf("--github-upgrade") + 1];
-    githubUpgrade(next && !next.startsWith("--") ? next : undefined);
-  }
+  const upgrade = upgradeRequest(argv);
+  if (upgrade) await githubUpgrade(upgrade.repo, join(APP_DIR, ".."));
 
   if (argv.includes("--skills")) {
     printSkills();

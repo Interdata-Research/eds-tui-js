@@ -1,27 +1,22 @@
-// Ported from eds_tui/main.py's self_upgrade(), and back to that original
-// simple form: `npm install -g eds-tui@latest`.
+// `ask --upgrade` (also `ask upgrade`, `ask --github-upgrade [repo]`): install
+// the current `main` straight from GitHub. A plain `git clone` + `npm pack` of
+// the checkout + `npm install -g` of that tarball — never `npm install -g
+// git+https://...`, which for this repo could report success over an
+// incomplete install.
 //
-// This used to clone+pack+install instead, for two reasons that are both now
-// gone. The first was that the npm registry publish for this package was
-// stuck on an old version (an account-access issue on the publishing side),
-// so `@latest` would have silently downgraded a real install — resolved,
-// 0.6.2 onward is published. The second was that `npm install -g
-// git+https://github.com/...` for this repo was confirmed unreliable, able
-// to report success while leaving an incomplete install; that was npm's own
-// git-dependency fetch machinery and simply does not apply to a registry
-// tarball. install.sh/install.ps1 keep the clone+pack path as a fallback for
-// boxes that can't reach the registry at all.
+// It used to be `npm install -g eds-tui@latest`, but the registry lags behind
+// GitHub (publishing needs a login), so on a current install that was a silent
+// DOWNGRADE, to a version whose default model no longer exists.
 //
-// githubUpgrade() (`ask --github-upgrade [repo]`) is that clone+pack path,
-// built in: for when the registry is behind (a publish blocked on npm 2FA,
-// say) or unreachable. A plain `git clone` + `npm pack` of the checkout +
-// `npm install -g` of that tarball — never `npm install -g git+https://...`,
-// which for this repo could report success over an incomplete install.
+// It upgrades the copy that is running: the same npm prefix, not whichever
+// prefix this shell's npm happens to use (a box can have two). A copy that
+// belongs to root is installed with sudo after asking, only in a terminal.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, readdirSync, readFileSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdtempSync, rmSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline/promises";
 import * as ui from "./ui.js";
 
 export const DEFAULT_REPO_URL = "https://github.com/edantonio505/eds-tui-js.git";
@@ -38,35 +33,69 @@ export function resolveRepoUrl(arg: string | undefined): string {
   return repo;
 }
 
-export function selfUpgrade(): never {
-  ui.say("\n  Upgrading eds-tui from npm...\n");
-
-  // --prefer-online: without it npm can resolve @latest from a stale cached
-  // packument and "upgrade" to the version already installed right after a
-  // fresh publish.
-  const r = spawnSync("npm", ["install", "-g", "eds-tui@latest", "--prefer-online", "--no-fund", "--no-audit"], {
-    stdio: "inherit",
-  });
-
-  if (r.status === 0) {
-    ui.say("\n  Done. Restart ask to use the new version.\n");
-  } else {
-    // Deliberately no automatic sudo retry, unlike the installers: `ask` can
-    // be run with no controlling terminal to type a password into, and an
-    // interactive tool escalating privileges on its own is worse than
-    // printing the command for the user to run deliberately.
-    ui.warn("npm install -g eds-tui@latest failed.");
-    ui.warn("If that was a permissions error (EACCES), your global npm prefix needs root:");
-    ui.warn("  sudo npm install -g eds-tui@latest");
-    ui.warn("Or install straight from GitHub, which does not need the registry:");
-    ui.warn("  ask --github-upgrade");
+/** Is this command line an upgrade, and from which repo? `ask upgrade` counts: it was typed often enough. */
+export function upgradeRequest(argv: string[]): { repo?: string } | undefined {
+  if (argv.length === 1 && argv[0] === "upgrade") return {};
+  const i = argv.indexOf("--github-upgrade");
+  if (i >= 0) {
+    const next = argv[i + 1];
+    return next && !next.startsWith("--") ? { repo: next } : {};
   }
-
-  process.exit(r.status ?? 1);
+  return argv.includes("--upgrade") ? {} : undefined;
 }
 
-export function githubUpgrade(repoArg?: string): never {
+/** The npm prefix a global install at `pkgDir` (…/lib/node_modules/eds-tui) belongs to; undefined when it isn't one. */
+export function installPrefix(pkgDir: string): string | undefined {
+  return /^(.*)\/lib\/node_modules\/eds-tui\/?$/.exec(pkgDir)?.[1] || undefined;
+}
+
+/** `npm install -g` replaces the package's folder, so it's the folders around it that must be writable. */
+export function canInstall(prefix: string): boolean {
+  try {
+    for (const d of [join(prefix, "lib", "node_modules"), join(prefix, "bin")]) accessSync(d, constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function agreesToSudo(prefix: string): Promise<boolean> {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return false;
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const a = (await rl.question(`  ask is installed for all users in ${prefix}, which needs administrator rights. Use sudo? [Y/n] `)).trim().toLowerCase();
+    return a === "" || a === "y" || a === "yes";
+  } finally {
+    rl.close();
+  }
+}
+
+/** `ask` linked to a git checkout: update the checkout; installing over it would replace the link. */
+function upgradeCheckout(dir: string): never {
+  ui.say(`\n  ask runs from the git checkout ${dir}: pulling there...\n`);
+  const pull = spawnSync("git", ["-C", dir, "pull", "--ff-only"], { stdio: "inherit" });
+  let status = pull.status ?? 1;
+  if (status === 0) {
+    status = spawnSync("npm", ["install", "--no-fund", "--no-audit"], { cwd: dir, stdio: "inherit" }).status ?? 1;
+  }
+  if (status !== 0) ui.warn("The checkout was not fully updated: see above.");
+  process.exit(status);
+}
+
+export async function githubUpgrade(repoArg?: string, pkgDir?: string): Promise<never> {
   const repoUrl = resolveRepoUrl(repoArg);
+  if (pkgDir && !repoArg && existsSync(join(pkgDir, ".git"))) upgradeCheckout(pkgDir);
+
+  const prefix = pkgDir ? installPrefix(pkgDir) : undefined;
+  let sudo = false;
+  if (prefix && !canInstall(prefix)) {
+    sudo = await agreesToSudo(prefix);
+    if (!sudo) {
+      ui.warn(`ask is installed for all users in ${prefix}, and this user may not change it. Nothing was changed.`);
+      ui.warn("Upgrade it as root:  sudo ask --github-upgrade");
+      process.exit(1);
+    }
+  }
   ui.say(`\n  Upgrading eds-tui from ${repoUrl}...\n`);
 
   const tmp = mkdtempSync(join(tmpdir(), "eds-tui-upgrade-"));
@@ -95,7 +124,8 @@ export function githubUpgrade(repoArg?: string): never {
           exitCode = pack.status || 1;
         } else {
           ui.say(`  Installing eds-tui ${pkg.version}...\n`);
-          const install = spawnSync("npm", ["install", "-g", join(tmp, tarball), "--no-fund", "--no-audit"], { stdio: "inherit" });
+          const args = ["install", "-g", ...(prefix ? ["--prefix", prefix] : []), join(tmp, tarball), "--no-fund", "--no-audit"];
+          const install = sudo ? spawnSync("sudo", ["npm", ...args], { stdio: "inherit" }) : spawnSync("npm", args, { stdio: "inherit" });
           if (install.status === 0) {
             ui.say(`\n  Done — eds-tui ${pkg.version} installed. Restart ask to use it.\n`);
           } else {
